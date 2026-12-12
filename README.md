@@ -4,22 +4,28 @@ Clean, cross-platform (Windows and Linux) configuration of modules and layout fo
 
 ## Included
 
-* **Layout:** `main-powertools.json`
-* **Modules:**
-  * `file-explorer`
-  * `file-editor`
-  * `editor-links`
-  * `git-panel`
-  * `git-diff`
-  * `sheet-side-powertools` (adds a local-only **Open in** submenu to spaces for VS Code, Zed, and File Explorer)
+- **Layout:** `main-powertools.json`
+- **Keybindings:** `keys.json` (merged into your existing `~/.config/herdr-app/keys.json`)
+- **Modules:**
+  - `file-explorer`
+  - `file-editor`
+  - `editor-links`
+  - `git-panel`
+  - `git-diff`
+  - `go-to-file` (`Alt+O`)
+  - `project-search` (`Alt+Shift+F`, `F4` / `Shift+F4`)
+  - `back-and-forward` (`Alt+Shift+Left` / `Alt+Shift+Right`)
+  - `powertools-settings`
+  - `sheet-side-powertools` (adds a local-only **Open in** submenu to spaces for VS Code, Zed, and File Explorer)
 
 ## Installation
 
-Requires **Node.js**. Run in PowerShell (Windows) or Bash (Linux):
+Requires **Node.js** (optional: `ripgrep` / `rg` in `PATH` for faster search; falls back to `git` or native OS tools automatically). Run in PowerShell (Windows) or Bash (Linux):
 
 ```bash
 npx --yes https://github.com/jcornellasg/herdr-kit.git
 ```
-The installer copies the layout and modules into ~/.config/herdr-app, clears the cached window state (layouts/.state), and leaves installed.json untouched.
+
+The installer copies the layout and modules into ~/.config/herdr-app, merges keybindings into keys.json, clears the cached window state (layouts/.state), and leaves installed.json untouched.
 
 After running it, restart Herdr and select the main-powertools layout.

@@ -13,6 +13,21 @@ fs.mkdirSync(path.join(target, 'mods'), { recursive: true });
 fs.cpSync(path.join(root, 'layouts'), path.join(target, 'layouts'), { recursive: true, force: true });
 fs.cpSync(path.join(root, 'mods'), path.join(target, 'mods'), { recursive: true, force: true });
 
+const srcKeys = path.join(root, 'keys.json');
+const dstKeys = path.join(target, 'keys.json');
+if (fs.existsSync(srcKeys)) {
+  const incoming = JSON.parse(fs.readFileSync(srcKeys, 'utf8'));
+  const existing = fs.existsSync(dstKeys) ? JSON.parse(fs.readFileSync(dstKeys, 'utf8')) : {};
+  for (const [scope, bindings] of Object.entries(incoming)) {
+    if (bindings && typeof bindings === 'object' && !Array.isArray(bindings)) {
+      existing[scope] = { ...(existing[scope] || {}), ...bindings };
+    } else {
+      existing[scope] = bindings;
+    }
+  }
+  fs.writeFileSync(dstKeys, JSON.stringify(existing, null, 2) + '\n');
+}
+
 const stateDir = path.join(target, 'layouts', '.state');
 if (fs.existsSync(stateDir)) {
   fs.rmSync(stateDir, { recursive: true, force: true });

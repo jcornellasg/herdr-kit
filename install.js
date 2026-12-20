@@ -11,7 +11,17 @@ fs.mkdirSync(path.join(target, 'layouts'), { recursive: true });
 fs.mkdirSync(path.join(target, 'mods'), { recursive: true });
 
 fs.cpSync(path.join(root, 'layouts'), path.join(target, 'layouts'), { recursive: true, force: true });
-fs.cpSync(path.join(root, 'mods'), path.join(target, 'mods'), { recursive: true, force: true });
+
+const srcMods = path.join(root, 'mods');
+const dstMods = path.join(target, 'mods');
+for (const entry of fs.readdirSync(srcMods, { withFileTypes: true })) {
+  const from = path.join(srcMods, entry.name);
+  const to = path.join(dstMods, entry.name);
+  if (fs.existsSync(to)) {
+    fs.rmSync(to, { recursive: true, force: true });
+  }
+  fs.cpSync(from, to, { recursive: true, force: true });
+}
 
 const srcKeys = path.join(root, 'keys.json');
 const dstKeys = path.join(target, 'keys.json');

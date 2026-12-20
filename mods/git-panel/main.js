@@ -17,7 +17,7 @@
 
 import { View, div, svg, PathBuilder } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea, InputState, Input, Scrollbar, v_virtual_list, VirtualListScrollHandle } from "gpui-base";
-import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, props, openOverlay, nextCommand, run, shared, setShared, layout, checking, window as app } from "herdr";
+import { spaces, panes, focused, exec, watchFolder, theme, settings, props, openOverlay, nextCommand, run, shared, setShared, layout, checking, window as app } from "herdr";
 import Menu, { any, height } from "./menu.js";
 import Naming from "./naming.js";
 import BranchPicker, { missingUpstreamBadge } from "./review-base.js";
@@ -26,7 +26,6 @@ import Failure from "./failure.js";
 import * as ops from "./ops.js";
 import * as hub from "./hub.js";
 import * as git from "./git.js";
-import * as write from "./write.js";
 import * as checkout from "./checkout.js";
 import { sections, isFolded } from "./refs.js";
 import { layout as lanes, TOP, MID } from "./lanes.js";
@@ -36,7 +35,6 @@ const MOD = "git-panel";
 const DIFF = "git-diff", EDITOR = "file-editor";
 const ICON = (name) => `mods/${MOD}/${name}.svg`;
 const CHROME = (name) => `mods/workspace-chrome/${name}.svg`;
-const CLAUDE = "#d97757";
 
 // The graph: a row's height, a column's width, the room left of the first column, and the
 // most columns drawn (a wider history is drawn with its last columns on top of each other).
@@ -174,15 +172,13 @@ export default class GitPanel extends View {
     this.view = (p?.view ?? localStorage.getItem("view")) === "refs" ? "refs" : "graph";
     try { this.folded = JSON.parse(localStorage.getItem("folded") ?? "{}") ?? {}; } catch { this.folded = {}; }
     // Which repository is shown for a folder, when it is not the one the folder is in:
-    // { folder's key: top folder }. And who writes commit messages.
+    // { folder's key: top folder }.
     try { this.choice = JSON.parse(localStorage.getItem("choice") ?? "{}") ?? {}; } catch { this.choice = {}; }
-    this.writer = write.writer(localStorage.getItem("writer")).id;
     const split = Number(localStorage.getItem("split"));
     this.split = split > 0 && split < 1 ? split : null;
     this.surveys = new Map();
     this.bad = new Set();
     this.drafts = new Map();
-    this.writers = new Map();
     try {
       for (const [key, text] of Object.entries(JSON.parse(localStorage.getItem("commitDrafts") ?? "{}"))) {
         if (typeof text === "string" && text) this.drafts.set(key, { text, revision: 0 });
@@ -220,7 +216,6 @@ export default class GitPanel extends View {
         else if (c === "fetch") this.ask({ op: "fetch" }, cx);
         else if (c === "pull") this.pull(cx);
         else if (c === "push") this.push(cx);
-        else if (c === "write") this.generate(cx);
         else if (c === "branches") this.branches();
         cx.notify();
       }
@@ -245,8 +240,6 @@ export default class GitPanel extends View {
   // Something to remember, written at the next draw (see `pin` in init for why not here).
   remember(name, value) { this.pending[name] = value; }
 
-  get writing() { return this.writers.get(this.draftKey); }
-
   showDraft(key) {
     this.draftKey = key;
     const text = this.drafts.get(key)?.text ?? "";
@@ -265,14 +258,6 @@ export default class GitPanel extends View {
       this.remember("commitDrafts", JSON.stringify(saved));
     }
     if (key === this.draftKey) this.showDraft(key);
-  }
-
-  useGenerated() {
-    const draft = this.drafts.get(this.draftKey);
-    if (!draft?.suggestion) return;
-    const text = draft.suggestion;
-    delete draft.suggestion;
-    this.setDraft(this.draftKey, text);
   }
 
   // Nothing is known about the repository shown: another one is, or none.
@@ -306,9 +291,6 @@ export default class GitPanel extends View {
   tick(cx) {
     const now = Date.now();
     if (this.busy && now - this.busyAt > BUSY_MOST) { this.busy = null; cx.notify(); }
-    for (const [key, job] of this.writers) {
-      if (now - job.at > BUSY_MOST * 1.5) { this.writers.delete(key); cx.notify(); }
-    }
     // While Herdr is not the active app nothing is read or asked of GitHub: a watch only marks
     // the panel stale, and the first tick with Herdr active again reads at once. A request or a
     // command still runs, and reads after it (`act()`, `refresh`): it doesn't wait for a tick.
@@ -640,7 +622,6 @@ export default class GitPanel extends View {
     if (r.op === "pick-branch") { await this.pickBranch(r, cx); return; }
     if (r.op === "repo") { this.choose(r.to); this.refresh(cx); return; }
     if (r.op === "open-checkout") { await this.openCheckout(r, cx); return; }
-    if (r.op === "writer") { this.writer = write.writer(r.id).id; this.remember("writer", this.writer); return; }
     if (this.busy) { this.note = { error: "Something is still running: try again in a moment", at: Date.now() }; return; }
     this.job = r;
     this.busy = r.op; this.busyAt = Date.now(); this.note = null;
@@ -650,11 +631,7 @@ export default class GitPanel extends View {
     const revision = draft?.revision;
     const done = await ops.perform(r);
     if (!done.error && r.op === "commit") {
-      this.writers.delete(key);
-      if (draft) {
-        delete draft.suggestion;
-        if (draft.revision === revision && draft.text.trim() === r.message) this.setDraft(key, "");
-      }
+      if (draft && draft.revision === revision && draft.text.trim() === r.message) this.setDraft(key, "");
     }
     if (this.job !== r || key !== this.draftKey) return;
     this.job = null; this.busy = null;
@@ -757,39 +734,6 @@ export default class GitPanel extends View {
   push(cx) {
     const h = this.current(), to = this.pushTarget();
     if (h && to) this.ask({ op: "push", branch: h.name, remote: to.remote, remoteBranch: to.remoteBranch, track: to.track, expect: { refs: [[`refs/heads/${h.name}`, h.sha]] } }, cx);
-  }
-
-  // Asks the chosen program for the commit message, and puts what it wrote in the field.
-  generate(cx) {
-    const st = this.status, root = this.root, on = this.on;
-    if (this.writing || !root || !(st.staged.length + st.unstaged.length)) return;
-    const who = write.writer(this.writer), key = this.draftKey;
-    const draft = this.drafts.get(key) ?? { text: "", revision: 0 };
-    this.drafts.set(key, draft);
-    const revision = draft.revision, job = { at: Date.now(), who };
-    this.writers.set(key, job); this.note = null;
-    cx.spawn(async (cx) => {
-      let done;
-      try {
-        const facts = await write.gather({
-          root, on, staged: st.staged.length > 0, head: Boolean(st.oid),
-          fresh: st.unstaged.filter((f) => f.mark === "U").map((f) => f.path),
-          read: (path) => readTextFile(path, { on }),
-        });
-        done = facts.error ? facts : await write.write(who, write.prompt({ ...facts, branch: st.branch }));
-      } catch (e) { done = { error: String(e?.message ?? e) }; }
-      if (this.writers.get(key) !== job) return;
-      this.writers.delete(key);
-      if (done.error) {
-        if (key === this.draftKey) this.note = { error: done.error, at: Date.now() };
-      } else if (draft.revision === revision) {
-        delete draft.suggestion;
-        this.setDraft(key, done.message);
-      } else {
-        draft.suggestion = done.message;
-      }
-      cx.notify();
-    });
   }
 
   commit(cx) {
@@ -1396,8 +1340,6 @@ export default class GitPanel extends View {
     const to = this.pushTarget(), h = this.current();
     const offering = Boolean(this.offer && !this.message.trim() && to && h && h.sha === st.oid && (st.ahead > 0 || to.track) && !this.state);
     const pushable = offering && !this.busy;
-    const who = this.writing?.who ?? write.writer(this.writer);
-    const chooseWriter = () => this.menu({ kind: "writer", writers: write.WRITERS.map(w => ({ id: w.id, label: w.label })), writer: this.writer });
     const rows = [];
     const list = (group, files) => files.slice(0, FILES).map((f, i) => this.file(t, `git-w-${group}-${i}`, { ...f, ...(this.stats[group][f.path] ?? {}) }, {
       click: () => this.show(f.path, group),
@@ -1423,25 +1365,12 @@ export default class GitPanel extends View {
       .child(div().flex_1().min_h(0).relative()
         .child(v_flex().id("git-work").absolute().inset_0().overflow_y_scroll().p(6).children(rows))
         .child(Scrollbar.vertical("git-work").absolute().inset_0()))
-      .when(Boolean(this.drafts.get(this.draftKey)?.suggestion), el => el.child(
-        h_flex().px(10).pt(4).child(this.button(t, "git-use-generated", ICON("write"), "Replace the draft with the generated message",
-          () => this.useGenerated(), { label: "Use generated message" }))))
       .child(h_flex().flex_none().p(10).gap(8).items_end().border_t(1).border_color(t.border)
-        // The message, and at its right the button that has it written.
-        .child(h_flex().id("git-message").flex_1().min_w(0).min_h(32).pl(10).pr(3).py(3).gap(4).items_start().rounded(8).border_1().border_color(this.typing ? t.accent : t.border).cursor_text()
+        .child(h_flex().id("git-message").flex_1().min_w(0).min_h(32).px(10).py(3).items_start().rounded(8).border_1().border_color(this.typing ? t.accent : t.border).cursor_text()
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
           // Cmd+Enter (Ctrl+Enter on Windows and Linux), should the field pass it on instead of saying "submit".
           .on_key_down((e, cx) => { if (e.key === "enter" && (app()?.platform === "macos" ? e.modifiers?.platform : e.modifiers?.control)) { this.commit(cx); cx.stop_propagation(); cx.notify(); } })
-          .child(div().flex_1().min_w(0).py(3).child(Textarea.new(this.input).w_full().text_size(12).text_color(t.foreground)))
-          // The sparkle, and the glyph of who writes: Claude's in its orange, Codex's in the text color.
-          .child(h_flex().id("git-write").flex_none().h(24).px(5).gap(3).items_center().justify_center().rounded(6).text_color(this.writing ? t.accent : total ? t.muted : t.dim)
-            .tooltip(this.writing ? `${who.label} is writing…` : `Write the message with ${who.label}. Right-click to choose who writes`)
-            .when(Boolean(total) && !this.writing, (e) => e.cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)))
-            .on_click((_e, cx) => { cx.stop_propagation(); this.generate(cx); cx.notify(); })
-            .on_mouse_down("right", chooseWriter)
-            .child(this.writing ? svg(CHROME("spinner")).size(13).spin(900) : svg(ICON("write")).size(13))
-            .child(svg(ICON(who.tool)).size(11).flex_none().when(who.tool === "claude", (e) => e.text_color(CLAUDE))))
-          .child(this.button(t, "git-choose-writer", CHROME("chevron-down"), "Choose commit-message writer", chooseWriter)))
+          .child(div().flex_1().min_w(0).py(3).child(Textarea.new(this.input).w_full().text_size(12).text_color(t.foreground))))
         .child(offering
           ? h_flex().id("git-offer-push").h(32).px(12).gap(5).flex_none().items_center().rounded(8).bg(pushable ? t.solid : t.raised).text_color(pushable ? t.solid_foreground : t.dim).text_size(12)
             .tooltip(`Push to ${to.label}`)

@@ -22,8 +22,8 @@
 // this is `exec("sh", ...)` itself. Without Git it is too, and rejects as `exec` does ("program
 // not found"), so callers keep their fallbacks.
 //
-// The same file is in agent-usage, file-explorer, git-diff, git-panel, go-to-file, machine-stats,
-// project-search and spaces-sidebar (a mod imports from its own folder only): keep them the same.
+// The same file is in file-explorer, git-diff, git-panel, go-to-file and project-search
+// (a mod imports from its own folder only): keep them the same.
 import { exec, settings, window } from "herdr";
 
 const BOOT = 'PATH="/usr/bin:$PATH"; MSYS_NO_PATHCONV=1; MSYS2_ARG_CONV_EXCL="*"; '

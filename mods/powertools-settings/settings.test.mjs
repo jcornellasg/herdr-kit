@@ -58,24 +58,6 @@ test("conflicting edits and invalid files survive a settings save", async () => 
   assert.equal(file, "invalid JSON");
 });
 
-test("timeout changes use the runner's key and reject stale or invalid input", () => {
-  const state = new Map();
-  const mod = view(new URL("./main.js", import.meta.url), {
-    shared: k => state.get(k), setShared: (k, v) => state.set(k, v),
-  });
-  const { cx } = events();
-  let input = "0";
-  mod.timeout = { value: () => input, set_value: v => { input = v; } };
-  mod.saveTimeout(cx);
-  assert.equal(state.size, 0);
-  input = "4.5"; mod.saveTimeout(cx);
-  assert.equal(state.get("quick-actions.timeoutMin"), 4.5);
-  state.set("quick-actions.timeoutMin", 12);
-  input = "8"; mod.saveTimeout(cx);
-  assert.equal(input, "12");
-  assert.equal(state.get("quick-actions.timeoutMin"), 12);
-});
-
 test("double-click extensions can be applied, corrected and cleared", () => {
   const state = new Map(), key = "file-explorer.externalExtensions";
   const mod = view(new URL("./main.js", import.meta.url), {

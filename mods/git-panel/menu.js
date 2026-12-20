@@ -15,7 +15,6 @@
 //   "repos":  { repos: [{ root, kind }], base, states }  the repositories to choose from; kind
 //                                               is "around", "here" or "inside" (of `base`);
 //                                               states: { root: how it stands } (main.js `stands`)
-//   "writer": { writers: [{ id, label }], writer }   who writes commit messages
 //   "checkouts": { name, places }   choose a space using this local branch
 // ↑/↓ move, Enter runs, Esc closes. Drawn like Herdr's own menu.
 //
@@ -33,7 +32,7 @@ const ICON = {
   copy: `mods/${MOD}/copy.svg`, open: `mods/${MOD}/open.svg`, trash: `mods/${MOD}/trash.svg`, fetch: `mods/${MOD}/fetch.svg`,
   up: `mods/${MOD}/up.svg`, down: `mods/${MOD}/down.svg`, tag: `mods/${MOD}/tag.svg`, stash: `mods/${MOD}/stash.svg`,
   discard: `mods/${MOD}/discard.svg`, edit: `mods/${MOD}/edit.svg`, branch: "mods/workspace-chrome/git-branch.svg",
-  history: "mods/workspace-chrome/clock.svg", graph: `mods/${MOD}/graph.svg`, write: `mods/${MOD}/write.svg`, folder: "mods/workspace-chrome/folder.svg", none: null, plus: "mods/workspace-chrome/plus.svg", minus: "mods/workspace-chrome/minus.svg", check: "mods/workspace-chrome/check.svg",
+  history: "mods/workspace-chrome/clock.svg", graph: `mods/${MOD}/graph.svg`, folder: "mods/workspace-chrome/folder.svg", none: null, plus: "mods/workspace-chrome/plus.svg", minus: "mods/workspace-chrome/minus.svg", check: "mods/workspace-chrome/check.svg",
 };
 const short = (sha) => sha.slice(0, 7);
 
@@ -198,9 +197,6 @@ function rows(m) {
     if (here.length) out.push({ section: "The pane's own", rule: out.length > 0 }, ...here.map((r) => row(r, name(r.root))));
     // Under the folder: by their path from it, which tells two of the same name apart.
     if (inside.length) out.push({ section: `Inside ${name(m.base ?? "")}`, rule: out.length > 0 }, ...inside.map((r) => row(r, r.root.startsWith(`${m.base}/`) ? r.root.slice(m.base.length + 1) : r.root)));
-  } else if (m.kind === "writer") {
-    out.push({ section: "Commit messages are written by" });
-    for (const w of m.writers ?? []) out.push({ label: w.label, icon: w.id === m.writer ? "check" : "none", act: ask({ op: "writer", id: w.id }) });
   } else if (m.kind === "repo") {
     out.push({ section: m.name ?? "Repository" });
     out.push({ label: "Fetch", icon: "fetch", act: ask({ op: "fetch" }) });

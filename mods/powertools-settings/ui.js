@@ -1,7 +1,7 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input, Textarea } from "gpui-base";
 
-export const icon = (name, size) => svg(`mods/${["up", "down", "usage"].includes(name) ? "powertools-settings" : "workspace-chrome"}/${name}.svg`).size(size).flex_none();
+export const icon = (name, size) => svg(`mods/${["up", "down"].includes(name) ? "powertools-settings" : "workspace-chrome"}/${name}.svg`).size(size).flex_none();
 
 export function button(t, id, label, action, glyph, primary = false) {
   const b = h_flex().id(id).h(28).flex_none().items_center().justify_center().rounded(7)
@@ -17,18 +17,6 @@ export function toggle(t, id, label, on, action) {
     .bg(on ? t.accent : t.input).when(on, el => el.justify_end())
     .cursor_pointer().tooltip(label).on_click((_e, cx) => action(cx))
     .child(div().size(14).rounded(7).bg(on ? t.accent_foreground : t.foreground));
-}
-
-// One of a few choices, side by side: [[value, label]], the chosen one raised.
-export function segmented(t, id, choices, value, action) {
-  return h_flex().flex_none().h(28).p(2).gap(2).rounded(8).bg(t.background).border_1().border_color(t.border)
-    .children(choices.map(([v, label]) => {
-      const on = v === value;
-      return h_flex().id(`${id}-${v}`).h_full().px(10).items_center().rounded(6).text_size(12.5)
-        .bg(on ? t.raised : "#00000000").text_color(on ? t.foreground : t.muted)
-        .when(!on, el => el.cursor_pointer().hover(s => s.text_color(t.foreground)).on_click((_e, cx) => action(v, cx)))
-        .child(label);
-    }));
 }
 
 // The pieces of Herdr 0.1.19's Settings (frame/settings/main.js): a row says what a

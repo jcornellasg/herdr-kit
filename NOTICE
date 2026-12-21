@@ -8,7 +8,9 @@ files derived from Herdr (https://herdr.dev, Apache-2.0).
 Modifications made in herdr-kit:
 - mods/sheet-side-powertools/ is a modified copy of Herdr's `sheet-side` mod
   (version 0.1.21, Apache-2.0); `menus.js` adds a local-only "Open in" submenu
-  for VS Code, Zed, and File Explorer.
+  for VS Code, Zed, and File Explorer; `main.js`, `spaces.js`, `menus.js` and
+  `mod.json` rename the mod to `sheet-side-powertools`, and `spaces.js`
+  enlarges the space popup.
 - layouts/main-powertools.json is derived from Herdr Power Tools' layout and
   Herdr's `main` layout, excluding agent-monitoring and quota-tracking modules
   and wiring `sheet-side-powertools`.

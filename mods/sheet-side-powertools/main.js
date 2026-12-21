@@ -1,3 +1,4 @@
+// Modified by herdr-kit from Herdr's `sheet-side` mod (version 0.1.21, Apache-2.0): renamed mod references to sheet-side-powertools. See NOTICE.
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { agents, checking, keys, layout, openOverlay, props, run, spaces, theme, updates, window } from "herdr";

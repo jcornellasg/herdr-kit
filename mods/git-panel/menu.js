@@ -1,3 +1,4 @@
+// Modified by herdr-kit from stefanoginella/herdr-powertools (Apache-2.0): removed agent commit writer menu items. See NOTICE.
 // The panel's right-click menu, opened as a popup with props { menu: { root, on, branch, head,
 // remotes, hub, kind, … } }. `branch` is the one HEAD is on (null: detached) and `head` its
 // commit, as the panel showed them; `remotes` the remotes' names; `hub` the repository's

@@ -1,3 +1,4 @@
+// Modified by herdr-kit from stefanoginella/herdr-powertools (Apache-2.0): removed agent commit writer integration. See NOTICE.
 // What the panel does to a repository, and how its menu and dialogs ask for it.
 //
 // A menu or a dialog is a short-lived copy of this mod: it is gone before a program it started

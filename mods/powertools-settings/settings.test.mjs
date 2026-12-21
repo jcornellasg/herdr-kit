@@ -1,3 +1,4 @@
+// Modified by herdr-kit from stefanoginella/herdr-powertools (Apache-2.0): removed agent usage and model rules tests. See NOTICE.
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as apps from "./apps.js";

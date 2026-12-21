@@ -1,3 +1,4 @@
+// Modified by herdr-kit from stefanoginella/herdr-powertools (Apache-2.0): removed unused settings UI components. See NOTICE.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input, Textarea } from "gpui-base";
 

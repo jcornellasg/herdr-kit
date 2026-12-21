@@ -1,3 +1,4 @@
+// Modified by herdr-kit from stefanoginella/herdr-powertools (Apache-2.0): removed agent usage and model rules settings. See NOTICE.
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex, InputState, TextareaState } from "gpui-base";
 import { appHome, checking, closeOverlay, props, readTextFile, settings, shared, setShared, theme, window, writeTextFile } from "herdr";

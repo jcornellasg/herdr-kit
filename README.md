@@ -29,3 +29,11 @@ npx --yes https://github.com/jcornellasg/herdr-kit.git
 The installer copies the layout and modules into ~/.config/herdr-app, merges keybindings into keys.json, clears the cached window state (layouts/.state), and leaves installed.json untouched.
 
 After running it, restart Herdr and select the main-powertools layout.
+
+## License
+
+`herdr-kit`, along with the modules derived from [`stefanoginella/herdr-powertools`](https://github.com/stefanoginella/herdr-powertools) and [Herdr](https://herdr.dev), is licensed under the **Apache License 2.0** (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)).
+
+Bundled third-party components retain their original licenses:
+- `mods/back-and-forward` (from `PostHog/herdr`) — MIT License ([`mods/back-and-forward/LICENSE`](mods/back-and-forward/LICENSE))
+- `mods/file-explorer/icons` (Material Icon Theme) — MIT License ([`mods/file-explorer/icons/LICENSE`](mods/file-explorer/icons/LICENSE))

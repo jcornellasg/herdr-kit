@@ -1,3 +1,4 @@
+// Modified by herdr-kit from stefanoginella/herdr-powertools (Apache-2.0): cross-platform shell resolution adjustments. See NOTICE.
 // `sh` on every computer: `exec("sh", args, options)` that also works on Windows.
 //
 // Herdr's `exec` on Windows starts programs from the Windows PATH, where there is no `sh`: Git

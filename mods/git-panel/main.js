@@ -1,3 +1,4 @@
+// Modified by herdr-kit from stefanoginella/herdr-powertools (Apache-2.0): removed agent commit writer integration. See NOTICE.
 // The Git panel: the history of the repository the focused pane is in, as a graph, with its
 // branches, remotes, tags and stashes, and what is not committed yet. A click on a file shows
 // its diff in the tab's `git-diff` pane, beside the terminals.

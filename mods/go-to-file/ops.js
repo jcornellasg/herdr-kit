@@ -1,3 +1,4 @@
+// Modified by herdr-kit from stefanoginella/herdr-powertools (Apache-2.0): added git and native OS fallbacks when ripgrep is unavailable. See NOTICE.
 // What the popup runs: the listing of the project's files. And the files opened lately.
 
 import { exec, shared, setShared } from "herdr";

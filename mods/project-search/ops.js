@@ -1,3 +1,4 @@
+// Modified by herdr-kit from stefanoginella/herdr-powertools (Apache-2.0): added git and native OS fallbacks when ripgrep is unavailable. See NOTICE.
 // What the panel runs: the search itself, a replace and its undo, and a result opened in an app.
 // And how its menu and its dialog ask for something.
 //
